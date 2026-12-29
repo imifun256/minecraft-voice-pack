@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ぼくの声パック工房 | Minecraft ボイスリソースパック</title>
+<style>
+:root{
+  --bg:#0d1117; --surface:#161c26; --surface2:#1c2432; --text:#eef4fb; --muted:#9db2c8;
+  --border:#2b3850; --accent:#7fd4ff; --accent2:#bfeaff; --on-accent:#06283d;
+  --danger:#ff8f9e; --ok:#8fe6b0; --warn:#ffd479; --rec:#ff5d73;
+  --radius:10px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);
+  font-family:"Hiragino Maru Gothic ProN","Rounded M PLUS 1c","Yu Gothic UI","Hiragino Sans",sans-serif;
+  font-size:15px;line-height:1.55}
+a{color:var(--accent)}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1060px;margin:0 auto;padding:20px 16px 120px}
+header.top{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;margin-bottom:6px}
+h1{font-size:28px;margin:0;letter-spacing:.02em}
+h1 .sub{display:block;font-size:13px;color:var(--muted);font-weight:normal;margin-top:4px}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:8px 14px;text-align:center;min-width:96px}
+.stat b{display:block;font-size:20px;color:var(--accent2)}
+.stat span{font-size:11px;color:var(--muted)}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin:16px 0}
+.panel h2{font-size:16px;margin:0 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+label.field{display:block;font-size:12px;color:var(--muted)}
+label.field input,label.field select{width:100%;margin-top:4px;background:var(--surface2);color:var(--text);
+  border:1px solid var(--border);border-radius:8px;padding:9px 10px;font:inherit;font-size:14px;min-height:44px}
+.checks{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:12px}
+.checks label{display:flex;align-items:center;gap:7px;font-size:13px;min-height:32px;cursor:pointer}
+.checks input{width:18px;height:18px;accent-color:var(--accent)}
+.hint{font-size:12px;color:var(--muted);margin-top:8px}
+.btn{background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:8px;
+  padding:8px 14px;min-height:44px;display:inline-flex;align-items:center;gap:7px;font-size:14px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:bold}
+.btn.primary:hover{background:var(--accent2)}
+.btn.danger{color:var(--danger)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.small{min-height:38px;padding:5px 11px;font-size:13px}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0 6px}
+.toolbar .grow{flex:1;min-width:180px}
+.toolbar input[type=search]{width:100%;background:var(--surface);color:var(--text);border:1px solid var(--border);
+  border-radius:8px;padding:10px 12px;font:inherit;min-height:44px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.chip{background:var(--surface);border:1px solid var(--border);color:var(--muted);border-radius:999px;
+  padding:6px 14px;min-height:38px;font-size:13px}
+.chip[aria-pressed=true]{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:bold}
+.cat{margin-top:26px}
+.cat h2{font-size:17px;margin:0 0 4px;display:flex;align-items:baseline;gap:10px}
+.cat h2 .count{font-size:12px;color:var(--muted);font-weight:normal}
+.cat p{margin:0 0 10px;font-size:12px;color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--surface);
+  border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;margin-bottom:8px}
+.row.done{border-color:#2f5d46}
+.row .meta{flex:1;min-width:200px}
+.row .name{font-weight:bold}
+.row .name .badge{font-size:11px;color:var(--ok);border:1px solid #2f5d46;border-radius:999px;padding:1px 8px;margin-left:8px;font-weight:normal}
+.row .event{font-family:ui-monospace,Consolas,monospace;font-size:11px;color:var(--muted);word-break:break-all}
+.row .line{font-size:12px;color:var(--accent2)}
+.takes{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.take{display:inline-flex;align-items:center;gap:2px;background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:2px 4px 2px 10px;font-size:12px}
+.take button{background:none;border:none;color:var(--text);min-width:32px;min-height:32px;border-radius:999px;font-size:13px;padding:0 4px}
+.take button:hover{color:var(--accent)}
+.take .del{color:var(--muted)}
+.take .del:hover{color:var(--danger)}
+.recbtn{background:#2a1620;color:#ffb3bf;border:1px solid #5d2b3a;border-radius:8px;padding:8px 14px;min-height:44px;font-size:14px}
+.recbtn:hover{border-color:var(--rec)}
+.recbtn.recording{background:var(--rec);color:#fff;border-color:var(--rec);font-weight:bold}
+.iconbtn{background:var(--surface2);border:1px solid var(--border);color:var(--muted);border-radius:8px;min-height:44px;padding:8px 11px;font-size:13px}
+.iconbtn:hover{color:var(--text);border-color:var(--accent)}
+#recbar{position:fixed;left:0;right:0;bottom:0;background:#1a0f16;border-top:1px solid #5d2b3a;
+  padding:12px 16px;display:none;z-index:50}
+#recbar.on{display:block}
+#recbar .inner{max-width:1060px;margin:0 auto;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.recdot{width:14px;height:14px;border-radius:50%;background:var(--rec);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.recdot{animation:none}html{scroll-behavior:auto}}
+#rectimer{font-family:ui-monospace,Consolas,monospace;font-size:18px}
+.meter{flex:1;min-width:140px;height:12px;background:#2a1620;border:1px solid #5d2b3a;border-radius:6px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ok),var(--warn),var(--rec))}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--surface2);
+  border:1px solid var(--accent);color:var(--text);border-radius:10px;padding:10px 18px;display:none;z-index:60;
+  max-width:min(92vw,560px);text-align:center;font-size:14px}
+#toast.on{display:block}
+details.guide summary{cursor:pointer;font-weight:bold;min-height:32px}
+details.guide ol{margin:8px 0;padding-left:22px}
+details.guide li{margin:5px 0}
+code{font-family:ui-monospace,Consolas,monospace;background:var(--surface2);border-radius:4px;padding:1px 6px;font-size:12px;word-break:break-all}
+.empty{color:var(--muted);text-align:center;padding:32px 0}
+footer{margin-top:36px;font-size:12px;color:var(--muted)}
+@media (max-width:560px){
+  h1{font-size:23px}
+  .row .meta{min-width:150px}
+  .stat{min-width:82px;padding:6px 10px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <h1>ぼくの声パック工房
+    <span class="sub">Minecraft Java版の音を、自分の声に置き換えるリソースパックを作るツール。録音はこのブラウザの中だけで処理されて、どこにも送信されないよ。</span>
+  </h1>
+  <div class="stats">
+    <div class="stat"><b id="statEvents">0</b><span>録音した音</span></div>
+    <div class="stat"><b id="statTakes">0</b><span>テイク数</span></div>
+    <div class="stat"><b id="statTotal">0</b><span>候補の総数</span></div>
+  </div>
+</header>
+
+<section class="panel" aria-labelledby="packh">
+  <h2 id="packh">パックの設定</h2>
+  <div class="grid">
+    <label class="field">パック名（zipのファイル名にもなる）
+      <input id="packName" type="text" value="ぼくの声パック" maxlength="60">
+    </label>
+    <label class="field">説明文（ゲーム内のパック一覧に表示）
+      <input id="packDesc" type="text" value="マイクラの音、全部ぼくの声" maxlength="80">
+    </label>
+    <label class="field">対象バージョン
+      <select id="packVersion">
+        <option value="wide" selected>1.20.1 〜 26.4（広く対応・おすすめ）</option>
+        <option value="26.4">26.4 / 26.4.1</option>
+        <option value="26.3">26.3</option>
+        <option value="26.2">26.2</option>
+        <option value="26.1">26.1</option>
+        <option value="1.21.11">1.21.11</option>
+        <option value="1.21.9">1.21.9 / 1.21.10</option>
+        <option value="1.21.7">1.21.7 / 1.21.8</option>
+        <option value="1.21.4">1.21.4</option>
+        <option value="1.21">1.21 / 1.21.1</option>
+        <option value="1.20.1">1.20 / 1.20.1</option>
+      </select>
+    </label>
+    <label class="field">マイク
+      <select id="micSelect"><option value="">既定のマイク（録音開始時に許可を求める）</option></select>
+    </label>
+  </div>
+  <div class="checks">
+    <label><input type="checkbox" id="optTrim" checked> 前後の無音を自動で切る</label>
+    <label><input type="checkbox" id="optNormalize" checked> 音量をそろえる（ノーマライズ）</label>
+    <label><input type="checkbox" id="optNoise"> ブラウザのノイズ抑制を使う</label>
+  </div>
+  <p class="hint">同じ音に複数テイク録ると、ゲーム内でランダムに再生される。短い音（足音・掘る音）は0.2〜0.5秒くらいの短い声がおすすめ。録音したテイクはこのブラウザに保存されるので、閉じても続きから作れる。</p>
+  <div class="toolbar" style="margin-bottom:0">
+    <button class="btn primary" id="exportBtn">リソースパック（zip）を書き出す</button>
+    <button class="btn" id="testMicBtn">マイクテスト（3秒録って再生）</button>
+    <button class="btn danger" id="clearAllBtn">全部消す</button>
+  </div>
+</section>
+
+<details class="panel guide">
+  <summary>使い方と、ゲームへの入れ方</summary>
+  <ol>
+    <li>変えたい音の「録音」を押して声を出す。もう一度押す（または画面下の「停止」）と止まる。</li>
+    <li>テイクの ▶ で聞き直せる。気に入らなければ × で消して録り直し。音声ファイル（wav/mp3/ogg等）を「ファイル」ボタンから取り込むこともできる。</li>
+    <li>「リソースパック（zip）を書き出す」で zip をダウンロードする。</li>
+    <li>zipをそのまま <code>.minecraft/resourcepacks</code> フォルダに入れる（解凍しない）。GDLauncherなら対象インスタンスのフォルダ内の <code>resourcepacks</code>。</li>
+    <li>ゲーム内の「設定 → リソースパック」でこのパックを有効化する。</li>
+    <li>確認したいときはチャットで <code>/playsound minecraft:entity.player.hurt master @s</code> のように打つと、その音だけ鳴らせる。</li>
+  </ol>
+  <p class="hint">音はモノラルOgg Vorbisで書き出される（マイクラが読める形式で、距離や方向で音量が変わる）。10秒を超える音（レコードやBGM向け）は自動でストリーミング再生に設定される。</p>
+</details>
+
+<div class="toolbar">
+  <div class="grow"><input type="search" id="search" placeholder="音を検索（例：クリーパー、足音、entity.villager）" aria-label="音を検索"></div>
+  <button class="btn" id="onlyDoneBtn" aria-pressed="false">録音済みだけ表示</button>
+</div>
+<div class="chips" id="catChips" role="group" aria-label="カテゴリで絞り込み"></div>
+
+<main id="list"></main>
+<p class="empty" id="emptyMsg" hidden>条件に合う音がないよ。検索ワードを変えてみて。</p>
+
+<section class="panel" aria-labelledby="customh">
+  <h2 id="customh">一覧にない音を追加する</h2>
+  <div class="grid">
+    <label class="field">表示名
+      <input id="customName" type="text" placeholder="例：エンダードラゴンの羽ばたき">
+    </label>
+    <label class="field">サウンドイベントID
+      <input id="customEvent" type="text" placeholder="例：entity.ender_dragon.flap">
+    </label>
+  </div>
+  <div class="toolbar" style="margin-bottom:0">
+    <button class="btn" id="customAddBtn">一覧に追加</button>
+  </div>
+  <p class="hint">イベントIDは <code>/playsound</code> の補完で確認できる。IDが間違っていてもパック自体は壊れず、その音が鳴らないだけ。</p>
+</section>
+
+<footer>
+  録音データはこのブラウザ内（IndexedDB）にだけ保存される。ブラウザのサイトデータを消すとテイクも消えるので、区切りごとにzipを書き出しておくのがおすすめ。
+  Ogg Vorbisエンコーダーは OggVorbisEncoder.js（libogg/libvorbis、BSD/MITライセンス）を埋め込んで使用。
+</footer>
+</div>
+
+<div id="recbar" role="status">
+  <div class="inner">
+    <span class="recdot" aria-hidden="true"></span>
+    <span id="recLabel">録音中</span>
+    <span id="rectimer">0.0s</span>
+    <div class="meter" aria-hidden="true"><i id="meterFill"></i></div>
+    <button class="btn primary" id="stopBtn">停止して保存</button>
+    <button class="btn" id="cancelBtn">キャンセル</button>
+  </div>
+</div>
+<div id="toast" role="status"></div>
+<input type="file" id="fileInput" accept="audio/*" hidden>
+
+<script>
+/*__ENCODER__*/
+</script>
+<script>
+"use strict";
+/* ===== サウンド候補カタログ [イベントID, 表示名, おすすめの声] ===== */
+const CATALOG = [
+ {cat:"プレイヤー", note:"一番聞く音。まずここから録るのがおすすめ。", items:[
+  ["entity.player.hurt","ダメージを受けた","「いたっ！」"],
+  ["entity.player.death","死んだ","「うわああ…」"],
+  ["entity.player.big_fall","高い所から落ちた","「ぐえっ」"],
+  ["entity.player.small_fall","少し落ちた","「おっと」"],
+  ["entity.player.levelup","レベルアップ","「やったー！」"],
+  ["entity.experience_orb.pickup","経験値オーブを拾う","「ぽん」"],
+  ["entity.item.pickup","アイテムを拾う","「ぽっ」"],
+  ["entity.player.burp","食べ終わりのゲップ","「ごちそうさま」"],
+  ["entity.generic.eat","食べる","「もぐもぐ」"],
+  ["entity.generic.drink","飲む","「ごくごく」"],
+  ["entity.player.attack.strong","強い攻撃","「えいっ！」"],
+  ["entity.player.attack.crit","クリティカル攻撃","「おりゃあ！」"],
+  ["entity.player.attack.weak","弱い攻撃","「ぺち」"],
+  ["entity.player.attack.sweep","薙ぎ払い攻撃","「ぶんっ」"],
+  ["entity.player.attack.knockback","ノックバック攻撃","「どけー！」"],
+  ["entity.arrow.shoot","弓を撃つ","「ぴゅん」"],
+  ["entity.arrow.hit_player","矢が当たった（チン）","「当たった！」"],
+  ["entity.item.break","道具が壊れた","「あっ、壊れた…」"],
+  ["item.shield.block","盾で防いだ","「ガード！」"],
+  ["item.totem.use","トーテム発動","「まだ死なない！」"],
+  ["entity.player.splash","水に飛び込んだ","「ざぶーん」"],
+  ["entity.player.swim","泳ぐ","「ぱちゃぱちゃ」"],
+  ["entity.player.teleport","テレポート（コーラスフルーツ等）","「しゅんっ」"],
+  ["entity.fishing_bobber.splash","釣りで魚がかかった","「きた！」"],
+  ["entity.ender_pearl.throw","エンダーパールを投げる","「いけー」"],
+  ["entity.egg.throw","卵を投げる","「ぽいっ」"],
+  ["entity.snowball.throw","雪玉を投げる","「えい」"],
+  ["entity.splash_potion.throw","スプラッシュポーションを投げる","「くらえ」"],
+  ["entity.splash_potion.break","ポーションが割れた","「ぱしゃっ」"],
+  ["item.bucket.fill","バケツですくう","「ざばっ」"],
+  ["item.bucket.empty","バケツを空ける","「ざばー」"],
+  ["item.flintandsteel.use","火打石と打ち金","「かちっ、ぼうっ」"],
+  ["item.crossbow.shoot","クロスボウを撃つ","「ばしゅん」"],
+  ["item.trident.throw","トライデントを投げる","「うりゃ」"],
+  ["item.trident.return","トライデントが戻る","「おかえり」"],
+  ["item.mace.smash_ground","メイスで叩きつけた","「どかーん！」"],
+ ]},
+ {cat:"ブロック・作業", note:"足音と掘る音は短く（0.2〜0.5秒）。長すぎるとうるさくなる。", items:[
+  ["block.stone.break","石系ブロックを壊す","「がりっ」"],
+  ["block.stone.place","石系ブロックを置く","「こん」"],
+  ["block.stone.step","石の上を歩く","「こつ」"],
+  ["block.grass.break","土・草ブロックを壊す","「ざくっ」"],
+  ["block.grass.place","土・草ブロックを置く","「ぽふ」"],
+  ["block.grass.step","土・草の上を歩く","「さく」"],
+  ["block.wood.break","木系ブロックを壊す","「ばきっ」"],
+  ["block.wood.place","木系ブロックを置く","「こん」"],
+  ["block.wood.step","木の上を歩く","「こと」"],
+  ["block.sand.break","砂を壊す","「さらっ」"],
+  ["block.sand.step","砂の上を歩く","「しゃり」"],
+  ["block.gravel.break","砂利を壊す","「じゃりっ」"],
+  ["block.gravel.step","砂利の上を歩く","「じゃり」"],
+  ["block.glass.break","ガラスが割れる","「ぱりーん！」"],
+  ["block.chest.open","チェストを開ける","「ぎー…」"],
+  ["block.chest.close","チェストを閉める","「ばたん」"],
+  ["block.wooden_door.open","木のドアを開ける","「ぎぃ」"],
+  ["block.wooden_door.close","木のドアを閉める","「ばたん」"],
+  ["block.iron_door.open","鉄のドアを開ける","「がしゃん」"],
+  ["block.anvil.land","金床が落ちた","「がーん！」"],
+  ["block.anvil.use","金床を使う","「かんかん」"],
+  ["block.anvil.break","金床が壊れた","「がしゃーん…」"],
+  ["block.note_block.harp","音符ブロック（ハープ）","「ぽーん」"],
+  ["block.note_block.bell","音符ブロック（ベル）","「ちーん」"],
+  ["block.note_block.bass","音符ブロック（ベース）","「ぼーん」"],
+  ["block.bell.use","鐘を鳴らす","「ごーん」"],
+  ["block.enchantment_table.use","エンチャントする","「きらきら〜」"],
+  ["block.brewing_stand.brew","醸造が終わった","「できた」"],
+  ["block.piston.extend","ピストンが伸びる","「がしゃっ」"],
+  ["block.piston.contract","ピストンが縮む","「がしゃ」"],
+  ["block.dispenser.dispense","ディスペンサーが発射","「ぽんっ」"],
+  ["block.lever.click","レバーを引く","「かちっ」"],
+  ["block.wooden_button.click_on","木のボタンを押す","「ぽち」"],
+  ["block.stone_button.click_on","石のボタンを押す","「かち」"],
+  ["ui.button.click","メニューのボタンを押す","「ぽちっ」"],
+  ["ui.toast.challenge_complete","進捗「挑戦」達成","「やったああ！」"],
+  ["block.portal.ambient","ネザーポータルの音","「うぉんうぉん」"],
+  ["block.portal.travel","ポータルで移動","「ぐわんぐわん…」"],
+  ["block.beacon.activate","ビーコン起動","「ぴかーん」"],
+  ["block.end_portal.spawn","エンドポータルが開く","「どどーん」"],
+  ["block.respawn_anchor.set_spawn","リスポーンアンカー設定","「ここが拠点」"],
+  ["item.hoe.till","クワで耕す","「ざくっ」"],
+  ["item.axe.strip","斧で原木を剥ぐ","「べりっ」"],
+ ]},
+ {cat:"敵モブ", note:"鳴き声・ダメージ・死亡の3点セットで録ると統一感が出る。", items:[
+  ["entity.creeper.primed","クリーパーが爆発しそう","「しゅーー…」"],
+  ["entity.creeper.hurt","クリーパーがダメージを受けた","「しゅっ」"],
+  ["entity.creeper.death","クリーパーが死んだ","「しゅー…ぱふ」"],
+  ["entity.generic.explode","爆発（クリーパー・TNT等）","「どかーん！！」"],
+  ["entity.tnt.primed","TNTに火がついた","「しゅー」"],
+  ["entity.zombie.ambient","ゾンビのうめき声","「うー…あー…」"],
+  ["entity.zombie.hurt","ゾンビがダメージを受けた","「うっ」"],
+  ["entity.zombie.death","ゾンビが死んだ","「うわー…」"],
+  ["entity.skeleton.ambient","スケルトンの音","「かたかた」"],
+  ["entity.skeleton.hurt","スケルトンがダメージを受けた","「かたっ」"],
+  ["entity.skeleton.death","スケルトンが死んだ","「がしゃがしゃ…」"],
+  ["entity.skeleton.shoot","スケルトンが矢を撃つ","「ぴゅん」"],
+  ["entity.spider.ambient","クモの音","「しゅしゅ…」"],
+  ["entity.spider.hurt","クモがダメージを受けた","「きしっ」"],
+  ["entity.spider.death","クモが死んだ","「きしー…」"],
+  ["entity.enderman.ambient","エンダーマンの声","「…（低い声で）」"],
+  ["entity.enderman.scream","エンダーマンが怒った","「ぎゃあああ！」"],
+  ["entity.enderman.hurt","エンダーマンがダメージを受けた","「ぐっ」"],
+  ["entity.enderman.death","エンダーマンが死んだ","「ぐわー…」"],
+  ["entity.enderman.teleport","エンダーマンがテレポート","「しゅんっ」"],
+  ["entity.blaze.ambient","ブレイズの音","「ぼうぼう」"],
+  ["entity.blaze.shoot","ブレイズが火の玉を撃つ","「ぼうっ」"],
+  ["entity.blaze.hurt","ブレイズがダメージを受けた","「ぼっ」"],
+  ["entity.blaze.death","ブレイズが死んだ","「ぼうー…」"],
+  ["entity.ghast.ambient","ガストの鳴き声","「にゃー…」"],
+  ["entity.ghast.scream","ガストが火の玉を撃つ前","「にゃああ！」"],
+  ["entity.ghast.shoot","ガストが火の玉を撃つ","「ぼうん」"],
+  ["entity.ghast.hurt","ガストがダメージを受けた","「にゃっ」"],
+  ["entity.ghast.death","ガストが死んだ","「にゃーー…」"],
+  ["entity.slime.squish","スライムが跳ねる","「ぽよん」"],
+  ["entity.slime.hurt","スライムがダメージを受けた","「ぷにっ」"],
+  ["entity.slime.death","スライムが死んだ","「ぷにゅー…」"],
+  ["entity.magma_cube.squish","マグマキューブが跳ねる","「ぽよっ」"],
+  ["entity.witch.ambient","ウィッチの笑い声","「ひひひ…」"],
+  ["entity.witch.hurt","ウィッチがダメージを受けた","「ひっ」"],
+  ["entity.witch.death","ウィッチが死んだ","「ひえー…」"],
+  ["entity.pillager.ambient","ピリジャーの声","「うー」"],
+  ["entity.ravager.roar","ラヴェジャーの咆哮","「がおー！」"],
+  ["entity.evoker.cast_spell","エヴォーカーの詠唱","「ほろろろ…」"],
+  ["entity.vex.ambient","ヴェックスの声","「ききき」"],
+  ["entity.guardian.ambient","ガーディアンの音","「ぐるる…」"],
+  ["entity.guardian.attack","ガーディアンのビーム","「びーー」"],
+  ["entity.elder_guardian.curse","エルダーガーディアンの呪い","「どーん…」"],
+  ["entity.shulker.ambient","シュルカーの音","「かたん」"],
+  ["entity.shulker.hurt","シュルカーがダメージを受けた","「こんっ」"],
+  ["entity.phantom.ambient","ファントムの鳴き声","「きー…」"],
+  ["entity.phantom.bite","ファントムが噛みつく","「がぶっ」"],
+  ["entity.drowned.ambient","ドラウンドの声","「ぼこぼこ…」"],
+  ["entity.husk.ambient","ハスクの声","「からから…」"],
+  ["entity.stray.ambient","ストレイの音","「かたかた（寒そうに）」"],
+  ["entity.piglin.ambient","ピグリンの声","「ぶひっ」"],
+  ["entity.hoglin.ambient","ホグリンの声","「ぶおっ」"],
+  ["entity.warden.ambient","ウォーデンの音","「ぐるるる…」"],
+  ["entity.warden.roar","ウォーデンの咆哮","「があああ！！」"],
+  ["entity.warden.heartbeat","ウォーデンの心音","「どくん、どくん」"],
+  ["entity.ender_dragon.growl","エンダードラゴンのうなり","「ぐおおお」"],
+  ["entity.ender_dragon.flap","エンダードラゴンの羽ばたき","「ばさっ、ばさっ」"],
+  ["entity.ender_dragon.death","エンダードラゴンが死んだ","「ぐおおおお…！」"],
+  ["entity.wither.spawn","ウィザーが出現","「どかーん！」"],
+  ["entity.wither.hurt","ウィザーがダメージを受けた","「ぐっ」"],
+  ["entity.wither.death","ウィザーが死んだ","「ぐわああ…」"],
+  ["entity.wither.shoot","ウィザーが頭蓋骨を撃つ","「ぼうん」"],
+ ]},
+ {cat:"動物・村人", note:"村人は「んー」が本体。動物は可愛く振り切るのが楽しい。", items:[
+  ["entity.villager.ambient","村人の声","「んー」"],
+  ["entity.villager.yes","村人がうなずく","「んん！」"],
+  ["entity.villager.no","村人が首を振る","「んーん」"],
+  ["entity.villager.trade","村人と取引した","「ありがとう」"],
+  ["entity.villager.hurt","村人がダメージを受けた","「んっ！」"],
+  ["entity.villager.death","村人が死んだ","「んーー…」"],
+  ["entity.pig.ambient","ブタの鳴き声","「ぶー」"],
+  ["entity.pig.hurt","ブタがダメージを受けた","「ぶひっ！」"],
+  ["entity.pig.death","ブタが死んだ","「ぶーー…」"],
+  ["entity.cow.ambient","ウシの鳴き声","「もー」"],
+  ["entity.cow.hurt","ウシがダメージを受けた","「もっ！」"],
+  ["entity.cow.death","ウシが死んだ","「もーー…」"],
+  ["entity.sheep.ambient","ヒツジの鳴き声","「めー」"],
+  ["entity.sheep.hurt","ヒツジがダメージを受けた","「めっ！」"],
+  ["entity.sheep.death","ヒツジが死んだ","「めーー…」"],
+  ["entity.chicken.ambient","ニワトリの鳴き声","「こっこ」"],
+  ["entity.chicken.egg","ニワトリが卵を産んだ","「ぽんっ」"],
+  ["entity.chicken.hurt","ニワトリがダメージを受けた","「こけっ！」"],
+  ["entity.chicken.death","ニワトリが死んだ","「こけー…」"],
+  ["entity.cat.ambient","ネコの鳴き声","「にゃー」"],
+  ["entity.cat.purr","ネコのゴロゴロ","「ごろごろ…」"],
+  ["entity.cat.hurt","ネコがダメージを受けた","「にゃっ！」"],
+  ["entity.cat.death","ネコが死んだ","「にゃーー…」"],
+  ["entity.wolf.ambient","オオカミの声","「くーん」"],
+  ["entity.wolf.growl","オオカミがうなる","「がるる…」"],
+  ["entity.wolf.hurt","オオカミがダメージを受けた","「きゃん！」"],
+  ["entity.wolf.death","オオカミが死んだ","「くーーん…」"],
+  ["entity.fox.ambient","キツネの声","「こん」"],
+  ["entity.fox.screech","キツネの叫び","「ぎゃー！」"],
+  ["entity.rabbit.ambient","ウサギの声","「ぴょん」"],
+  ["entity.rabbit.hurt","ウサギがダメージを受けた","「ぴっ！」"],
+  ["entity.horse.ambient","ウマの鳴き声","「ひひーん」"],
+  ["entity.horse.jump","ウマが跳ぶ","「ぴょーん」"],
+  ["entity.horse.hurt","ウマがダメージを受けた","「ひっ！」"],
+  ["entity.llama.ambient","ラマの声","「んー」"],
+  ["entity.parrot.ambient","オウムの声","「おはよう」"],
+  ["entity.goat.screaming.ambient","叫ぶヤギ","「めええええ！」"],
+  ["entity.frog.ambient","カエルの鳴き声","「げこ」"],
+  ["entity.bee.loop","ミツバチの羽音","「ぶーん」"],
+  ["entity.allay.ambient","アレイの声","「きらん」"],
+  ["entity.axolotl.idle_air","ウーパールーパーの声","「ぷくぷく」"],
+  ["entity.dolphin.ambient","イルカの声","「きゅい」"],
+  ["entity.squid.ambient","イカの音","「ぷかぷか」"],
+  ["entity.bat.ambient","コウモリの声","「きー」"],
+  ["entity.iron_golem.attack","アイアンゴーレムの攻撃","「どーん」"],
+  ["entity.iron_golem.hurt","アイアンゴーレムがダメージを受けた","「がきん」"],
+  ["entity.snow_golem.shoot","スノウゴーレムが雪玉を投げる","「ぽい」"],
+  ["entity.strider.ambient","ストライダーの声","「くー」"],
+  ["entity.camel.ambient","ラクダの声","「んもー」"],
+ ]},
+ {cat:"環境・その他", note:"雷と洞窟音は長めに録ると雰囲気が出る。", items:[
+  ["entity.lightning_bolt.thunder","雷鳴","「ごろごろどかーん！」"],
+  ["entity.lightning_bolt.impact","落雷の衝撃","「ばりばり！」"],
+  ["ambient.cave","洞窟の環境音","「…（不気味に）」"],
+  ["weather.rain","雨の音","「ざーー…」"],
+  ["event.raid.horn","襲撃のホーン","「ぶおーー！」"],
+  ["entity.firework_rocket.launch","花火の打ち上げ","「ひゅーー」"],
+  ["entity.firework_rocket.blast","花火が開く","「どーん！」"],
+  ["entity.firework_rocket.twinkle","花火のきらめき","「きらきら」"],
+  ["entity.minecart.riding","トロッコに乗る音","「がたんがたん」"],
+  ["entity.boat.paddle_water","ボートを漕ぐ","「ぱしゃ、ぱしゃ」"],
+  ["entity.generic.splash","何かが水に落ちた","「ぽちゃん」"],
+  ["entity.generic.burn","燃えている音","「ぼうぼう」"],
+  ["entity.generic.death","汎用の死亡音","「うー…」"],
+  ["entity.generic.hurt","汎用のダメージ音","「うっ」"],
+ ]},
+ {cat:"レコード・BGM", note:"長く録れる。歌うもよし、鼻歌もよし。10秒超は自動でストリーミング設定。", items:[
+  ["music_disc.cat","レコード「cat」","歌ってみよう"],
+  ["music_disc.13","レコード「13」","不気味に…"],
+  ["music_disc.blocks","レコード「blocks」","歌ってみよう"],
+  ["music_disc.chirp","レコード「chirp」","歌ってみよう"],
+  ["music_disc.far","レコード「far」","歌ってみよう"],
+  ["music_disc.mall","レコード「mall」","歌ってみよう"],
+  ["music_disc.mellohi","レコード「mellohi」","歌ってみよう"],
+  ["music_disc.stal","レコード「stal」","歌ってみよう"],
+  ["music_disc.strad","レコード「strad」","歌ってみよう"],
+  ["music_disc.ward","レコード「ward」","歌ってみよう"],
+  ["music_disc.wait","レコード「wait」","歌ってみよう"],
+  ["music_disc.pigstep","レコード「Pigstep」","歌ってみよう"],
+  ["music_disc.otherside","レコード「otherside」","歌ってみよう"],
+  ["music_disc.relic","レコード「Relic」","歌ってみよう"],
+  ["music.menu","タイトル画面のBGM","鼻歌でどうぞ"],
+  ["music.game","ゲーム中のBGM","鼻歌でどうぞ"],
+  ["music.creative","クリエイティブのBGM","鼻歌でどうぞ"],
+ ]},
+];
+
+/* ===== 状態 ===== */
+const $ = id => document.getElementById(id);
+const takes = new Map();          // event -> [{id, blob, dur, url}]
+let customItems = [];
+try { customItems = JSON.parse(localStorage.getItem("vpack-custom") || "[]"); } catch(e) {}
+let activeCat = "すべて", onlyDone = false, searchQ = "";
+let audioCtx = null, recording = null, uploadTarget = null;
+
+const settings = (() => { try { return JSON.parse(localStorage.getItem("vpack-settings") || "{}"); } catch(e){ return {}; } })();
+function saveSettings(){
+  const s = { name:$("packName").value, desc:$("packDesc").value, ver:$("packVersion").value,
+    trim:$("optTrim").checked, norm:$("optNormalize").checked, noise:$("optNoise").checked, mic:$("micSelect").value };
+  localStorage.setItem("vpack-settings", JSON.stringify(s));
+}
+function restoreSettings(){
+  if (settings.name) $("packName").value = settings.name;
+  if (settings.desc) $("packDesc").value = settings.desc;
+  if (settings.ver) $("packVersion").value = settings.ver;
+  if (settings.trim === false) $("optTrim").checked = false;
+  if (settings.norm === false) $("optNormalize").checked = false;
+  if (settings.noise) $("optNoise").checked = true;
+}
+["packName","packDesc","packVersion","optTrim","optNormalize","optNoise","micSelect"].forEach(id =>
+  $(id).addEventListener("change", saveSettings));
+
+function allCategories(){
+  const cats = CATALOG.slice();
+  if (customItems.length) cats.push({cat:"カスタム", note:"自分で追加した音。", items:customItems});
+  return cats;
+}
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+let toastTimer = null;
+function toast(msg, ms){
+  const t = $("toast"); t.textContent = msg; t.classList.add("on");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("on"), ms || 3600);
+}
+
+/* ===== IndexedDB（テイク保存） ===== */
+const idb = {
+  db:null,
+  open(){ return new Promise((res, rej) => {
+    const r = indexedDB.open("voice-pack-studio", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("takes", {keyPath:"id"});
+    r.onsuccess = () => { idb.db = r.result; res(); };
+    r.onerror = () => rej(r.error);
+  });},
+  tx(mode){ return idb.db.transaction("takes", mode).objectStore("takes"); },
+  put(v){ return new Promise((res,rej)=>{ const q=idb.tx("readwrite").put(v); q.onsuccess=res; q.onerror=()=>rej(q.error); }); },
+  del(id){ return new Promise((res,rej)=>{ const q=idb.tx("readwrite").delete(id); q.onsuccess=res; q.onerror=()=>rej(q.error); }); },
+  clear(){ return new Promise((res,rej)=>{ const q=idb.tx("readwrite").clear(); q.onsuccess=res; q.onerror=()=>rej(q.error); }); },
+  all(){ return new Promise((res,rej)=>{ const q=idb.tx("readonly").getAll(); q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); }); },
+};
+async function loadTakes(){
+  try {
+    await idb.open();
+    const rows = await idb.all();
+    rows.sort((a,b)=>a.createdAt-b.createdAt);
+    for (const r of rows){
+      if (!takes.has(r.event)) takes.set(r.event, []);
+      takes.get(r.event).push({id:r.id, blob:r.blob, dur:r.dur, url:URL.createObjectURL(r.blob)});
+    }
+  } catch(e){ console.warn("IndexedDB unavailable", e); }
+}
+
+/* ===== 一覧描画 ===== */
+function renderChips(){
+  const names = ["すべて", ...allCategories().map(c=>c.cat)];
+  $("catChips").innerHTML = names.map(n =>
+    `<button class="chip" data-cat="${esc(n)}" aria-pressed="${n===activeCat}">${esc(n)}</button>`).join("");
+  $("catChips").querySelectorAll(".chip").forEach(b => b.onclick = () => { activeCat = b.dataset.cat; renderChips(); render(); });
+}
+function render(){
+  const q = searchQ.trim().toLowerCase();
+  let html = "", shown = 0;
+  for (const c of allCategories()){
+    if (activeCat !== "すべて" && c.cat !== activeCat) continue;
+    const rows = c.items.filter(([ev,name,line]) => {
+      if (onlyDone && !(takes.get(ev)||[]).length) return false;
+      if (q && !(ev.toLowerCase().includes(q) || name.includes(q) || (line||"").includes(q))) return false;
+      return true;
+    });
+    if (!rows.length) continue;
+    const doneCount = c.items.filter(([ev]) => (takes.get(ev)||[]).length).length;
+    html += `<section class="cat"><h2>${esc(c.cat)} <span class="count">${doneCount} / ${c.items.length} 録音済み</span></h2><p>${esc(c.note||"")}</p>`;
+    for (const [ev,name,line] of rows){
+      shown++;
+      const ts = takes.get(ev) || [];
+      const isRec = recording && recording.event === ev;
+      html += `<div class="row${ts.length?" done":""}" data-event="${esc(ev)}">
+        <div class="meta">
+          <div class="name">${esc(name)}${ts.length?`<span class="badge">録音済み ${ts.length}テイク</span>`:""}</div>
+          <div class="event">${esc(ev)}</div>
+          ${line?`<div class="line">おすすめ：${esc(line)}</div>`:""}
+        </div>
+        <div class="takes">${ts.map((t,i)=>`
+          <span class="take">${i+1}・${t.dur.toFixed(1)}s
+            <button data-act="play" data-ev="${esc(ev)}" data-i="${i}" aria-label="テイク${i+1}を再生">▶</button>
+            <button class="del" data-act="del" data-ev="${esc(ev)}" data-i="${i}" aria-label="テイク${i+1}を削除">×</button>
+          </span>`).join("")}
+        </div>
+        <button class="recbtn${isRec?" recording":""}" data-act="rec" data-ev="${esc(ev)}">${isRec?"■ 停止":"● 録音"}</button>
+        <button class="iconbtn" data-act="file" data-ev="${esc(ev)}" title="音声ファイルを取り込む">ファイル</button>
+      </div>`;
+    }
+    html += `</section>`;
+  }
+  $("list").innerHTML = html;
+  $("emptyMsg").hidden = shown > 0;
+  $("list").querySelectorAll("[data-act]").forEach(b => b.onclick = () => onRowAction(b));
+  updateStats();
+}
+function updateStats(){
+  let events = 0, total = 0, cand = 0;
+  for (const c of allCategories()) cand += c.items.length;
+  for (const [,ts] of takes){ if (ts.length){ events++; total += ts.length; } }
+  $("statEvents").textContent = events;
+  $("statTakes").textContent = total;
+  $("statTotal").textContent = cand;
+  $("exportBtn").disabled = total === 0;
+  $("exportBtn").textContent = total ? `リソースパック（zip）を書き出す（${events}種・${total}テイク）` : "リソースパック（zip）を書き出す";
+}
+let player = null;
+function onRowAction(b){
+  const ev = b.dataset.ev, act = b.dataset.act;
+  if (act === "rec"){
+    if (recording && recording.event === ev) stopRecording(true);
+    else if (recording) toast("いま別の音を録音中だよ。先に止めてね。");
+    else startRecording(ev);
+  } else if (act === "file"){
+    uploadTarget = ev; $("fileInput").click();
+  } else if (act === "play"){
+    const t = (takes.get(ev)||[])[+b.dataset.i]; if (!t) return;
+    if (player){ player.pause(); }
+    player = new Audio(t.url); player.play();
+  } else if (act === "del"){
+    const ts = takes.get(ev)||[]; const t = ts[+b.dataset.i]; if (!t) return;
+    if (!confirm("このテイクを消す？")) return;
+    ts.splice(+b.dataset.i,1); URL.revokeObjectURL(t.url);
+    if (!ts.length) takes.delete(ev);
+    idb.del(t.id).catch(()=>{});
+    render();
+  }
+}
+$("search").addEventListener("input", e => { searchQ = e.target.value; render(); });
+$("onlyDoneBtn").onclick = () => {
+  onlyDone = !onlyDone;
+  $("onlyDoneBtn").setAttribute("aria-pressed", String(onlyDone));
+  render();
+};
+
+/* ===== 録音 ===== */
+function ensureCtx(){
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  return audioCtx;
+}
+async function refreshMicList(){
+  try {
+    const devs = await navigator.mediaDevices.enumerateDevices();
+    const mics = devs.filter(d => d.kind === "audioinput");
+    const cur = settings.mic || $("micSelect").value;
+    $("micSelect").innerHTML = `<option value="">既定のマイク</option>` +
+      mics.map((d,i)=>`<option value="${esc(d.deviceId)}">${esc(d.label || ("マイク "+(i+1)))}</option>`).join("");
+    if (cur && mics.some(d=>d.deviceId===cur)) $("micSelect").value = cur;
+  } catch(e){}
+}
+async function startRecording(event){
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    toast("この表示方法ではマイクが使えないみたい。ダウンロードしたHTMLをChromeやFloorpで直接開いてみて。", 6000);
+    return;
+  }
+  let stream;
+  try {
+    const deviceId = $("micSelect").value;
+    stream = await navigator.mediaDevices.getUserMedia({audio:{
+      deviceId: deviceId ? {exact:deviceId} : undefined,
+      echoCancellation:false, autoGainControl:false,
+      noiseSuppression: $("optNoise").checked,
+    }});
+  } catch(e){
+    toast("マイクを使えなかった。ブラウザのマイク許可を確認してね。（" + e.name + "）", 6000);
+    return;
+  }
+  refreshMicList();
+  const ctx = ensureCtx();
+  const src = ctx.createMediaStreamSource(stream);
+  const analyser = ctx.createAnalyser(); analyser.fftSize = 512;
+  src.connect(analyser);
+  const proc = ctx.createScriptProcessor(4096, 2, 2);
+  const mute = ctx.createGain(); mute.gain.value = 0;
+  const chunksL = [], chunksR = [];
+  proc.onaudioprocess = e => {
+    chunksL.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+    chunksR.push(e.inputBuffer.numberOfChannels > 1
+      ? new Float32Array(e.inputBuffer.getChannelData(1))
+      : new Float32Array(e.inputBuffer.getChannelData(0)));
+  };
+  src.connect(proc); proc.connect(mute); mute.connect(ctx.destination);
+  recording = {event, stream, src, proc, analyser, chunksL, chunksR, sr:ctx.sampleRate, startedAt:performance.now()};
+  $("recLabel").textContent = event === "__test__" ? "マイクテスト録音中（3秒で自動停止）" : "録音中：" + eventName(event);
+  $("recbar").classList.add("on");
+  render();
+  const meterData = new Uint8Array(analyser.frequencyBinCount);
+  const tick = () => {
+    if (!recording) return;
+    const sec = (performance.now() - recording.startedAt) / 1000;
+    $("rectimer").textContent = sec.toFixed(1) + "s";
+    analyser.getByteTimeDomainData(meterData);
+    let peak = 0;
+    for (const v of meterData) peak = Math.max(peak, Math.abs(v - 128) / 128);
+    $("meterFill").style.width = Math.min(100, peak * 130) + "%";
+    if (event === "__test__" && sec >= 3) { stopRecording(true); return; }
+    if (sec >= 180) { toast("3分に達したので自動で止めたよ。"); stopRecording(true); return; }
+    recording.raf = requestAnimationFrame(tick);
+  };
+  tick();
+}
+function eventName(ev){
+  for (const c of allCategories()) for (const [e,n] of c.items) if (e === ev) return n;
+  return ev;
+}
+function mergeChunks(chunks){
+  const len = chunks.reduce((a,c)=>a+c.length,0);
+  const out = new Float32Array(len); let o = 0;
+  for (const c of chunks){ out.set(c,o); o += c.length; }
+  return out;
+}
+function rms(a){ let s=0; for (let i=0;i<a.length;i+=7) s += a[i]*a[i]; return Math.sqrt(s/Math.ceil(a.length/7)); }
+async function stopRecording(save){
+  if (!recording) return;
+  const r = recording; recording = null;
+  cancelAnimationFrame(r.raf);
+  r.proc.onaudioprocess = null;
+  try { r.src.disconnect(); r.proc.disconnect(); } catch(e){}
+  r.stream.getTracks().forEach(t=>t.stop());
+  $("recbar").classList.remove("on");
+  $("meterFill").style.width = "0";
+  if (!save){ render(); return; }
+  const L = mergeChunks(r.chunksL), R = mergeChunks(r.chunksR);
+  // MiniFuse等の片チャンネル入力でも拾えるよう、大きい方のチャンネルを使う
+  const mono = rms(L) >= rms(R) ? L : R;
+  await processAndSave(r.event, mono, r.sr);
+  render();
+}
+$("stopBtn").onclick = () => stopRecording(true);
+$("cancelBtn").onclick = () => stopRecording(false);
+document.addEventListener("keydown", e => {
+  if (recording && e.code === "Space" && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){
+    e.preventDefault(); stopRecording(true);
+  }
+});
+$("testMicBtn").onclick = () => {
+  if (recording) return;
+  startRecording("__test__");
+};
+
+/* ===== 音声処理とエンコード ===== */
+function processSamples(input, sr){
+  let a = input;
+  if ($("optTrim").checked){
+    const th = 0.012, pad = Math.floor(sr * 0.03);
+    let s = 0, e = a.length - 1;
+    while (s < a.length && Math.abs(a[s]) < th) s++;
+    while (e > s && Math.abs(a[e]) < th) e--;
+    if (s >= a.length) return {samples:a, silent:true};
+    s = Math.max(0, s - pad); e = Math.min(a.length - 1, e + pad);
+    a = a.slice(s, e + 1);
+  }
+  let peak = 0;
+  for (const v of a) peak = Math.max(peak, Math.abs(v));
+  if (peak < 0.004) return {samples:a, silent:true};
+  if ($("optNormalize").checked){
+    const gain = Math.min(0.89 / peak, 16);
+    if (Math.abs(gain - 1) > 0.02){ const b = new Float32Array(a.length); for (let i=0;i<a.length;i++) b[i]=a[i]*gain; a = b; }
+  }
+  const fade = Math.min(Math.floor(sr * 0.004), Math.floor(a.length/2));
+  for (let i=0;i<fade;i++){ const g=i/fade; a[i]*=g; a[a.length-1-i]*=g; }
+  return {samples:a, silent:false};
+}
+async function resampleIfNeeded(samples, sr){
+  if (sr <= 48000) return {samples, sr};
+  const target = 48000;
+  const off = new OfflineAudioContext(1, Math.ceil(samples.length * target / sr), target);
+  const buf = off.createBuffer(1, samples.length, sr);
+  buf.copyToChannel(samples, 0);
+  const src = off.createBufferSource(); src.buffer = buf; src.connect(off.destination); src.start();
+  const rendered = await off.startRendering();
+  return {samples: rendered.getChannelData(0).slice(), sr: target};
+}
+async function encodeOgg(samples, sr){
+  const enc = new OggVorbisEncoder(sr, 1, 0.4);
+  const step = 16384;
+  for (let i=0;i<samples.length;i+=step){
+    enc.encode([samples.subarray(i, Math.min(samples.length, i+step))]);
+    if (i % (step*16) === 0) await new Promise(r=>setTimeout(r,0));
+  }
+  return enc.finish("audio/ogg");
+}
+async function processAndSave(event, mono, sr){
+  const p = processSamples(mono, sr);
+  if (p.silent){ toast("声がほとんど入ってなかったみたい。マイクの入力を確認して録り直してね。", 5000); return; }
+  const rs = await resampleIfNeeded(p.samples, sr);
+  const blob = await encodeOgg(rs.samples, rs.sr);
+  const dur = rs.samples.length / rs.sr;
+  if (event === "__test__"){
+    const url = URL.createObjectURL(blob);
+    if (player) player.pause();
+    player = new Audio(url); player.play();
+    toast("マイクテストを再生中。聞こえたら準備OK。");
+    return;
+  }
+  const take = {id: Date.now()+"-"+Math.random().toString(36).slice(2,8), blob, dur, url:URL.createObjectURL(blob)};
+  if (!takes.has(event)) takes.set(event, []);
+  takes.get(event).push(take);
+  try { await idb.put({id:take.id, event, blob, dur, createdAt:Date.now()}); } catch(e){}
+  toast(`保存した：${eventName(event)}（${dur.toFixed(1)}秒）`);
+}
+$("fileInput").addEventListener("change", async e => {
+  const file = e.target.files[0]; e.target.value = "";
+  if (!file || !uploadTarget) return;
+  try {
+    const ctx = ensureCtx();
+    const buf = await ctx.decodeAudioData(await file.arrayBuffer());
+    let mono;
+    if (buf.numberOfChannels === 1) mono = buf.getChannelData(0).slice();
+    else {
+      const L = buf.getChannelData(0), R = buf.getChannelData(1);
+      mono = (rms(L) >= rms(R) ? L : R).slice();
+    }
+    await processAndSave(uploadTarget, mono, buf.sampleRate);
+    render();
+  } catch(err){
+    toast("そのファイルは読み込めなかった（" + err.name + "）。wav/mp3/ogg等で試してね。", 5000);
+  }
+});
+
+/* ===== zip書き出し（無圧縮store方式） ===== */
+const CRC_TABLE = (() => {
+  const t = new Int32Array(256);
+  for (let n=0;n<256;n++){ let c=n; for (let k=0;k<8;k++) c = c&1 ? 0xEDB88320 ^ (c>>>1) : c>>>1; t[n]=c; }
+  return t;
+})();
+function crc32(data){
+  let c = 0xFFFFFFFF;
+  for (let i=0;i<data.length;i++) c = CRC_TABLE[(c ^ data[i]) & 0xFF] ^ (c>>>8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function makeZip(entries){
+  const enc = new TextEncoder();
+  const parts = [], central = [];
+  let offset = 0;
+  const now = new Date();
+  const dosTime = (now.getHours()<<11) | (now.getMinutes()<<5) | Math.floor(now.getSeconds()/2);
+  const dosDate = ((now.getFullYear()-1980)<<9) | ((now.getMonth()+1)<<5) | now.getDate();
+  for (const {name, data} of entries){
+    const nameBytes = enc.encode(name);
+    const crc = crc32(data);
+    const local = new DataView(new ArrayBuffer(30));
+    local.setUint32(0, 0x04034b50, true);
+    local.setUint16(4, 20, true);
+    local.setUint16(6, 0x0800, true); // UTF-8
+    local.setUint16(8, 0, true);      // store
+    local.setUint16(10, dosTime, true);
+    local.setUint16(12, dosDate, true);
+    local.setUint32(14, crc, true);
+    local.setUint32(18, data.length, true);
+    local.setUint32(22, data.length, true);
+    local.setUint16(26, nameBytes.length, true);
+    local.setUint16(28, 0, true);
+    parts.push(new Uint8Array(local.buffer), nameBytes, data);
+    const cen = new DataView(new ArrayBuffer(46));
+    cen.setUint32(0, 0x02014b50, true);
+    cen.setUint16(4, 20, true);
+    cen.setUint16(6, 20, true);
+    cen.setUint16(8, 0x0800, true);
+    cen.setUint16(10, 0, true);
+    cen.setUint16(12, dosTime, true);
+    cen.setUint16(14, dosDate, true);
+    cen.setUint32(16, crc, true);
+    cen.setUint32(20, data.length, true);
+    cen.setUint32(24, data.length, true);
+    cen.setUint16(28, nameBytes.length, true);
+    cen.setUint32(42, offset, true);
+    central.push(new Uint8Array(cen.buffer), nameBytes);
+    offset += 30 + nameBytes.length + data.length;
+  }
+  let centralSize = 0;
+  for (const p of central) centralSize += p.length;
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true);
+  end.setUint16(8, entries.length, true);
+  end.setUint16(10, entries.length, true);
+  end.setUint32(12, centralSize, true);
+  end.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, new Uint8Array(end.buffer)], {type:"application/zip"});
+}
+function packMcmeta(){
+  const desc = $("packDesc").value.trim() || "ぼくの声パック";
+  const v = $("packVersion").value;
+  const pack = {description: desc};
+  const range = (min, max) => { pack.min_format = min; pack.max_format = max; };
+  switch(v){
+    case "wide":
+      pack.pack_format = 15; pack.supported_formats = [15, 104]; range([15,0], 104); break;
+    case "26.4": range([104,0], 104); break;
+    case "26.3": range([97,1], 97); break;
+    case "26.2": range([88,0], 88); break;
+    case "26.1": range([84,0], 84); break;
+    case "1.21.11": range([75,0], 75); break;
+    case "1.21.9": range([69,0], 69); break;
+    case "1.21.7": pack.pack_format = 64; break;
+    case "1.21.4": pack.pack_format = 46; break;
+    case "1.21": pack.pack_format = 34; break;
+    case "1.20.1": pack.pack_format = 15; break;
+    default: pack.pack_format = 15; pack.supported_formats = [15, 104]; range([15,0], 104);
+  }
+  return JSON.stringify({pack}, null, 2);
+}
+function makePackIcon(){
+  const c = document.createElement("canvas"); c.width = c.height = 128;
+  const g = c.getContext("2d");
+  g.fillStyle = "#10233a"; g.fillRect(0,0,128,128);
+  g.fillStyle = "#7fd4ff";
+  for (let i=0;i<8;i++) for (let j=0;j<8;j++) if ((i+j)%2===0) g.fillRect(i*16, j*16, 16, 16);
+  g.fillStyle = "rgba(13,17,23,0.82)"; g.fillRect(16,16,96,96);
+  // ピクセルハート
+  const heart = [
+    ".XX...XX.",
+    "XXXX.XXXX",
+    "XXXXXXXXX",
+    "XXXXXXXXX",
+    ".XXXXXXX.",
+    "..XXXXX..",
+    "...XXX...",
+    "....X....",
+  ];
+  const s = 9, ox = (128 - 9*s)/2, oy = 26;
+  heart.forEach((row,y)=>{ [...row].forEach((ch,x)=>{
+    if (ch==="X"){ g.fillStyle = y<2 ? "#ffffff" : "#7fd4ff"; g.fillRect(ox+x*s, oy+y*s, s-1, s-1); }
+  });});
+  return new Promise(res => c.toBlob(async b => res(new Uint8Array(await b.arrayBuffer())), "image/png"));
+}
+$("exportBtn").onclick = async () => {
+  const events = [...takes.entries()].filter(([,ts])=>ts.length);
+  if (!events.length){ toast("まだ録音がないよ。まず1つ録ってみて。"); return; }
+  saveSettings();
+  const enc = new TextEncoder();
+  const entries = [];
+  const sounds = {};
+  for (const [ev, ts] of events){
+    const base = ev.replace(/[^a-z0-9_.-]/g,"").replace(/\./g,"_");
+    sounds[ev] = {replace:true, sounds:[]};
+    for (let i=0;i<ts.length;i++){
+      const file = `voice/${base}_${i+1}`;
+      const data = new Uint8Array(await ts[i].blob.arrayBuffer());
+      entries.push({name:`assets/minecraft/sounds/${file}.ogg`, data});
+      sounds[ev].sounds.push(ts[i].dur > 10 ? {name:file, stream:true} : file);
+    }
+  }
+  entries.unshift(
+    {name:"pack.mcmeta", data:enc.encode(packMcmeta())},
+    {name:"pack.png", data:await makePackIcon()},
+    {name:"assets/minecraft/sounds.json", data:enc.encode(JSON.stringify(sounds, null, 2))},
+    {name:"README.txt", data:enc.encode(
+`ぼくの声パック工房で作ったリソースパックです。
+
+入れ方:
+1. このzipを解凍せずに .minecraft/resourcepacks フォルダに入れる
+   (GDLauncherの場合は対象インスタンスのフォルダ内の resourcepacks)
+2. ゲーム内の「設定 → リソースパック」で有効化する
+
+確認コマンド例: /playsound minecraft:entity.player.hurt master @s
+`)},
+  );
+  const zip = makeZip(entries);
+  const name = ($("packName").value.trim() || "ぼくの声パック").replace(/[\\/:*?"<>|]/g,"_");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(zip);
+  a.download = name + ".zip";
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+  toast(`書き出した：${name}.zip（${events.length}種の音）`);
+};
+
+/* ===== カスタム追加・全削除 ===== */
+$("customAddBtn").onclick = () => {
+  const name = $("customName").value.trim();
+  const ev = $("customEvent").value.trim().toLowerCase();
+  if (!name || !ev){ toast("表示名とイベントIDの両方を入れてね。"); return; }
+  if (!/^[a-z0-9_.-]+$/.test(ev) || !ev.includes(".")){
+    toast("イベントIDの形式が違うみたい（例：entity.ender_dragon.flap）", 5000); return;
+  }
+  const exists = allCategories().some(c => c.items.some(([e])=>e===ev));
+  if (exists){ toast("その音はもう一覧にあるよ。検索してみて。"); return; }
+  customItems.push([ev, name, ""]);
+  localStorage.setItem("vpack-custom", JSON.stringify(customItems));
+  $("customName").value = ""; $("customEvent").value = "";
+  activeCat = "カスタム"; renderChips(); render();
+  toast("追加した：" + name);
+};
+$("clearAllBtn").onclick = async () => {
+  let total = 0; for (const [,ts] of takes) total += ts.length;
+  if (!total){ toast("消すテイクがないよ。"); return; }
+  if (!confirm(`録音した${total}テイクを全部消す？この操作は戻せないよ。`)) return;
+  for (const [,ts] of takes) ts.forEach(t=>URL.revokeObjectURL(t.url));
+  takes.clear();
+  try { await idb.clear(); } catch(e){}
+  render();
+  toast("全部消した。");
+};
+
+/* ===== 初期化 ===== */
+restoreSettings();
+renderChips();
+render();
+loadTakes().then(render);
+refreshMicList();
+</script>
+</body>
+</html>
