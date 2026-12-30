@@ -29,7 +29,7 @@ Minecraft Java版の音を、自分の声に置き換えるリソースパック
 
 確認したいときはチャットで `/playsound minecraft:entity.player.hurt master @s` のように打つと、その音だけ鳴らせます。
 
-録音したテイクはアプリ内（IndexedDB）に保存されるので、閉じても続きから作れます。
+録音したテイクはexeの隣に作られる `minecraft-voice-pack-data` フォルダに保存されるので、閉じても続きから作れます。exeを移動するときはこのフォルダも一緒に移動してください。
 
 ## 対応バージョン
 

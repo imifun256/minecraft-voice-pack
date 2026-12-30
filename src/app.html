@@ -196,7 +196,7 @@ footer{margin-top:36px;font-size:12px;color:var(--muted)}
 </section>
 
 <footer>
-  録音データはこのブラウザ内（IndexedDB）にだけ保存される。ブラウザのサイトデータを消すとテイクも消えるので、区切りごとにzipを書き出しておくのがおすすめ。
+  録音データはこの端末の中だけに保存される（exe版はexeの隣の minecraft-voice-pack-data フォルダ、HTML版はブラウザ内）。区切りごとにzipを書き出しておくのがおすすめ。
   Ogg Vorbisエンコーダーは OggVorbisEncoder.js（libogg/libvorbis、BSD/MITライセンス）を埋め込んで使用。
 </footer>
 </div>
@@ -508,16 +508,49 @@ const idb = {
   clear(){ return new Promise((res,rej)=>{ const q=idb.tx("readwrite").clear(); q.onsuccess=res; q.onerror=()=>rej(q.error); }); },
   all(){ return new Promise((res,rej)=>{ const q=idb.tx("readonly").getAll(); q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); }); },
 };
+/* exe版ではメインプロセス経由でファイル保存、HTML版ではIndexedDB */
+const native = window.voicePackNative || null;
+function addTakeToMap(r){
+  if (!takes.has(r.event)) takes.set(r.event, []);
+  if (takes.get(r.event).some(t => t.id === r.id)) return false;
+  takes.get(r.event).push({id:r.id, blob:r.blob, dur:r.dur, url:URL.createObjectURL(r.blob)});
+  return true;
+}
+async function persistTake(take, event){
+  const meta = {id:take.id, event, dur:take.dur, createdAt:Date.now()};
+  if (native){
+    await native.saveTake(meta, await take.blob.arrayBuffer());
+  } else {
+    await idb.put({...meta, blob:take.blob});
+  }
+}
 async function loadTakes(){
+  const errors = [];
+  if (native){
+    try {
+      const rows = await native.listTakes();
+      for (const r of rows){
+        const blob = new Blob([r.data], {type:"audio/ogg"});
+        addTakeToMap({id:r.id, event:r.event, blob, dur:r.dur});
+      }
+    } catch(e){ errors.push(e); }
+  }
   try {
     await idb.open();
     const rows = await idb.all();
     rows.sort((a,b)=>a.createdAt-b.createdAt);
     for (const r of rows){
-      if (!takes.has(r.event)) takes.set(r.event, []);
-      takes.get(r.event).push({id:r.id, blob:r.blob, dur:r.dur, url:URL.createObjectURL(r.blob)});
+      const added = addTakeToMap(r);
+      // 旧版でIndexedDBに保存されていたテイクはファイル保存へ移行する
+      if (added && native){
+        try { await native.saveTake({id:r.id, event:r.event, dur:r.dur, createdAt:r.createdAt}, await r.blob.arrayBuffer()); }
+        catch(e){ errors.push(e); }
+      }
     }
-  } catch(e){ console.warn("IndexedDB unavailable", e); }
+  } catch(e){ if (!native) errors.push(e); }
+  if (errors.length){
+    toast("保存データの読み込みでエラーが出た：" + (errors[0].message || errors[0]), 7000);
+  }
 }
 
 /* ===== 一覧描画 ===== */
@@ -595,7 +628,8 @@ function onRowAction(b){
     if (!confirm("このテイクを消す？")) return;
     ts.splice(+b.dataset.i,1); URL.revokeObjectURL(t.url);
     if (!ts.length) takes.delete(ev);
-    idb.del(t.id).catch(()=>{});
+    (native ? native.deleteTake(t.id) : idb.del(t.id))
+      .catch(e => toast("削除の保存に失敗した：" + (e.message || e), 6000));
     render();
   }
 }
@@ -697,7 +731,11 @@ async function stopRecording(save){
   const L = mergeChunks(r.chunksL), R = mergeChunks(r.chunksR);
   // MiniFuse等の片チャンネル入力でも拾えるよう、大きい方のチャンネルを使う
   const mono = rms(L) >= rms(R) ? L : R;
-  await processAndSave(r.event, mono, r.sr);
+  try {
+    await processAndSave(r.event, mono, r.sr);
+  } catch(e){
+    toast("保存に失敗した：" + (e.message || e), 8000);
+  }
   render();
 }
 $("stopBtn").onclick = () => stopRecording(true);
@@ -770,8 +808,12 @@ async function processAndSave(event, mono, sr){
   const take = {id: Date.now()+"-"+Math.random().toString(36).slice(2,8), blob, dur, url:URL.createObjectURL(blob)};
   if (!takes.has(event)) takes.set(event, []);
   takes.get(event).push(take);
-  try { await idb.put({id:take.id, event, blob, dur, createdAt:Date.now()}); } catch(e){}
-  toast(`保存した：${eventName(event)}（${dur.toFixed(1)}秒）`);
+  try {
+    await persistTake(take, event);
+    toast(`保存した：${eventName(event)}（${dur.toFixed(1)}秒）`);
+  } catch(e){
+    toast("テイクは一覧にあるけど、保存に失敗した：" + (e.message || e), 8000);
+  }
 }
 $("fileInput").addEventListener("change", async e => {
   const file = e.target.files[0]; e.target.value = "";
@@ -932,12 +974,22 @@ $("exportBtn").onclick = async () => {
   );
   const zip = makeZip(entries);
   const name = ($("packName").value.trim() || "ぼくの声パック").replace(/[\\/:*?"<>|]/g,"_");
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(zip);
-  a.download = name + ".zip";
-  a.click();
-  setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
-  toast(`書き出した：${name}.zip（${events.length}種の音）`);
+  try {
+    if (native){
+      const result = await native.savePack(name + ".zip", await zip.arrayBuffer());
+      if (result.saved) toast(`保存した：${result.path}（${events.length}種の音）`, 6000);
+      else toast("保存をキャンセルした。");
+    } else {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(zip);
+      a.download = name + ".zip";
+      a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+      toast(`書き出した：${name}.zip（${events.length}種の音）`);
+    }
+  } catch(e){
+    toast("zipの保存に失敗した：" + (e.message || e), 8000);
+  }
 };
 
 /* ===== カスタム追加・全削除 ===== */
@@ -962,7 +1014,12 @@ $("clearAllBtn").onclick = async () => {
   if (!confirm(`録音した${total}テイクを全部消す？この操作は戻せないよ。`)) return;
   for (const [,ts] of takes) ts.forEach(t=>URL.revokeObjectURL(t.url));
   takes.clear();
-  try { await idb.clear(); } catch(e){}
+  try {
+    if (native) await native.clearTakes();
+    await idb.clear();
+  } catch(e){
+    toast("削除の保存に失敗した：" + (e.message || e), 6000);
+  }
   render();
   toast("全部消した。");
 };
