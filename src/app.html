@@ -148,6 +148,7 @@ footer{margin-top:36px;font-size:12px;color:var(--muted)}
     <label><input type="checkbox" id="optTrim" checked> 前後の無音を自動で切る</label>
     <label><input type="checkbox" id="optNormalize" checked> 音量をそろえる（ノーマライズ）</label>
     <label><input type="checkbox" id="optNoise"> ブラウザのノイズ抑制を使う</label>
+    <label title="ブタに録音した声を大きいブタ・小さいブタ・子ブタにも同じ声で適用する。亜種に自前の録音がある場合はそちらが優先"><input type="checkbox" id="optVariants" checked> 亜種も一緒にする（色違い・子モブに基本モブの声を適用）</label>
   </div>
   <p class="hint">同じ音に複数テイク録ると、ゲーム内でランダムに再生される。短い音（足音・掘る音）は0.2〜0.5秒くらいの短い声がおすすめ。録音したテイクはこのブラウザに保存されるので、閉じても続きから作れる。</p>
   <div class="toolbar" style="margin-bottom:0">
@@ -162,6 +163,7 @@ footer{margin-top:36px;font-size:12px;color:var(--muted)}
   <ol>
     <li>変えたい音の「録音」を押して声を出す。もう一度押す（または画面下の「停止」）と止まる。「元の音」ボタンで、もともとの音を聞ける（Mojang公式サーバーから取得するのでネット接続が必要。音源はこのアプリには入っていない）。</li>
     <li>候補が多いときは「メジャーなモブだけ」で定番モブに絞れる（録音済みの音は絞り込み中でも表示される）。</li>
+    <li>「亜種も一緒にする」がONだと、ブタに録音した声が大きいブタ・小さいブタ・子ブタにも同じ声で入る（ウシ／ニワトリ／ネコ／オオカミ／ウマ等の色違い・子モブも同様）。亜種に自前の録音がある場合はそちらが優先される。</li>
     <li>テイクの ▶ で聞き直せる。気に入らなければ × で消して録り直し。音声ファイル（wav/mp3/ogg等）を「ファイル」ボタンから取り込むこともできる。</li>
     <li>「リソースパック（zip）を書き出す」で zip をダウンロードする。</li>
     <li>zipをそのまま <code>.minecraft/resourcepacks</code> フォルダに入れる（解凍しない）。GDLauncherなら対象インスタンスのフォルダ内の <code>resourcepacks</code>。</li>
@@ -468,6 +470,34 @@ if (GENERATED_CATALOG){
     if (GENERATED_CATALOG[c.cat]) c.items.push(...GENERATED_CATALOG[c.cat]);
   }
 }
+/* 「亜種も一緒にする」グループ: 基本モブ -> 亜種モブ。
+   色違い・子モブ・酸化段階など「同じモブの見た目違い」だけに限定する。
+   ゾンビ/ドラウンド、ラクダ/ラクダハスク、ガスト/ハッピーガスト等の別モブは含めない。 */
+const VARIANT_GROUPS = {
+  pig: ["pig_big", "pig_mini", "baby_pig"],
+  cow: ["cow_moody"],
+  chicken: ["chicken_picky", "baby_chicken"],
+  cat: ["cat_royal", "baby_cat"],
+  wolf: ["wolf_angry", "wolf_big", "wolf_cute", "wolf_grumpy", "wolf_puglin", "wolf_sad", "baby_wolf"],
+  horse: ["baby_horse"],
+  nautilus: ["baby_nautilus"],
+  copper_golem: ["copper_golem_oxidized", "copper_golem_weathered"],
+  sulfur_cube: ["small_sulfur_cube"],
+};
+/* 亜種モブ -> 基本モブ（逆引き） */
+const VARIANT_BASE = {};
+for (const [base, vars] of Object.entries(VARIANT_GROUPS))
+  for (const v of vars) VARIANT_BASE[v] = base;
+/* カタログにあるイベント集合（亜種側に実在する動作だけに適用するため） */
+const CATALOG_EVENTS = new Set();
+for (const c of CATALOG) for (const [ev] of c.items) CATALOG_EVENTS.add(ev);
+/* 亜種イベントに対して、基本モブの同じ動作のイベントを返す（無ければnull） */
+function baseEventOf(ev){
+  const m = ev.match(/^entity\.([a-z0-9_]+)\.(.+)$/);
+  if (!m || !VARIANT_BASE[m[1]]) return null;
+  return `entity.${VARIANT_BASE[m[1]]}.${m[2]}`;
+}
+
 /* 「メジャーなモブだけ」判定（モブ単位）。亜種・マイナーモブはここに入れない */
 const MAJOR_MOBS = new Set(("player creeper zombie skeleton spider enderman blaze ghast slime " +
   "magma_cube witch pillager ravager evoker vex guardian elder_guardian shulker phantom drowned " +
@@ -486,7 +516,8 @@ let audioCtx = null, recording = null, uploadTarget = null;
 const settings = (() => { try { return JSON.parse(localStorage.getItem("vpack-settings") || "{}"); } catch(e){ return {}; } })();
 function saveSettings(){
   const s = { name:$("packName").value, desc:$("packDesc").value, ver:$("packVersion").value,
-    trim:$("optTrim").checked, norm:$("optNormalize").checked, noise:$("optNoise").checked, mic:$("micSelect").value };
+    trim:$("optTrim").checked, norm:$("optNormalize").checked, noise:$("optNoise").checked,
+    variants:$("optVariants").checked, mic:$("micSelect").value };
   localStorage.setItem("vpack-settings", JSON.stringify(s));
 }
 function restoreSettings(){
@@ -496,9 +527,11 @@ function restoreSettings(){
   if (settings.trim === false) $("optTrim").checked = false;
   if (settings.norm === false) $("optNormalize").checked = false;
   if (settings.noise) $("optNoise").checked = true;
+  if (settings.variants === false) $("optVariants").checked = false;
 }
 ["packName","packDesc","packVersion","optTrim","optNormalize","optNoise","micSelect"].forEach(id =>
   $(id).addEventListener("change", saveSettings));
+$("optVariants").addEventListener("change", () => { saveSettings(); render(); });
 
 function allCategories(){
   const cats = CATALOG.slice();
@@ -599,9 +632,12 @@ function render(){
       shown++;
       const ts = takes.get(ev) || [];
       const isRec = recording && recording.event === ev;
+      // 亜種行: 自前テイクが無く、基本モブの同じ動作に録音があれば適用される旨を表示
+      const baseEv = (!ts.length && $("optVariants").checked) ? baseEventOf(ev) : null;
+      const inherited = baseEv && (takes.get(baseEv)||[]).length;
       html += `<div class="row${ts.length?" done":""}" data-event="${esc(ev)}">
         <div class="meta">
-          <div class="name">${esc(name)}${ts.length?`<span class="badge">録音済み ${ts.length}テイク</span>`:""}</div>
+          <div class="name">${esc(name)}${ts.length?`<span class="badge">録音済み ${ts.length}テイク</span>`:""}${inherited?`<span class="badge" title="書き出し時に ${esc(baseEv)} の声がそのまま入る。自前に録音すればそちらが優先">基本モブの声が適用されます</span>`:""}</div>
           <div class="event">${esc(ev)}</div>
           ${line?`<div class="line">おすすめ：${esc(line)}</div>`:""}
         </div>
@@ -1035,6 +1071,22 @@ $("exportBtn").onclick = async () => {
       sounds[ev].sounds.push(ts[i].dur > 10 ? {name:file, stream:true} : file);
     }
   }
+  // 亜種も一緒にする: 基本モブのテイクを、同じ動作の亜種イベントにも同じogg参照で適用。
+  // 亜種に自前のテイクがある場合（soundsに既にある）は上書きしない。逆方向（亜種→基本）は広げない。
+  let variantApplied = 0;
+  if ($("optVariants").checked){
+    for (const [ev] of events){
+      const m = ev.match(/^entity\.([a-z0-9_]+)\.(.+)$/);
+      if (!m || !VARIANT_GROUPS[m[1]]) continue;
+      for (const variant of VARIANT_GROUPS[m[1]]){
+        const vev = `entity.${variant}.${m[2]}`;
+        if (sounds[vev] || !CATALOG_EVENTS.has(vev)) continue;
+        sounds[vev] = {replace:true, sounds:sounds[ev].sounds.slice()};
+        variantApplied++;
+      }
+    }
+  }
+  const totalEvents = Object.keys(sounds).length;
   entries.unshift(
     {name:"pack.mcmeta", data:enc.encode(packMcmeta())},
     {name:"pack.png", data:await makePackIcon()},
@@ -1055,7 +1107,7 @@ $("exportBtn").onclick = async () => {
   try {
     if (native){
       const result = await native.savePack(name + ".zip", await zip.arrayBuffer());
-      if (result.saved) toast(`保存した：${result.path}（${events.length}種の音）`, 6000);
+      if (result.saved) toast(`保存した：${result.path}（${totalEvents}種の音${variantApplied?`・亜種へ${variantApplied}種適用` : ""}）`, 6000);
       else toast("保存をキャンセルした。");
     } else {
       const a = document.createElement("a");
@@ -1063,7 +1115,7 @@ $("exportBtn").onclick = async () => {
       a.download = name + ".zip";
       a.click();
       setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
-      toast(`書き出した：${name}.zip（${events.length}種の音）`);
+      toast(`書き出した：${name}.zip（${totalEvents}種の音${variantApplied?`・亜種へ${variantApplied}種適用` : ""}）`);
     }
   } catch(e){
     toast("zipの保存に失敗した：" + (e.message || e), 8000);
