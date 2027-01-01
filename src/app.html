@@ -160,7 +160,8 @@ footer{margin-top:36px;font-size:12px;color:var(--muted)}
 <details class="panel guide">
   <summary>使い方と、ゲームへの入れ方</summary>
   <ol>
-    <li>変えたい音の「録音」を押して声を出す。もう一度押す（または画面下の「停止」）と止まる。</li>
+    <li>変えたい音の「録音」を押して声を出す。もう一度押す（または画面下の「停止」）と止まる。「元の音」ボタンで、もともとの音を聞ける（Mojang公式サーバーから取得するのでネット接続が必要。音源はこのアプリには入っていない）。</li>
+    <li>候補が多いときは「メジャーなモブだけ」で定番モブに絞れる（録音済みの音は絞り込み中でも表示される）。</li>
     <li>テイクの ▶ で聞き直せる。気に入らなければ × で消して録り直し。音声ファイル（wav/mp3/ogg等）を「ファイル」ボタンから取り込むこともできる。</li>
     <li>「リソースパック（zip）を書き出す」で zip をダウンロードする。</li>
     <li>zipをそのまま <code>.minecraft/resourcepacks</code> フォルダに入れる（解凍しない）。GDLauncherなら対象インスタンスのフォルダ内の <code>resourcepacks</code>。</li>
@@ -173,6 +174,7 @@ footer{margin-top:36px;font-size:12px;color:var(--muted)}
 <div class="toolbar">
   <div class="grow"><input type="search" id="search" placeholder="音を検索（例：クリーパー、足音、entity.villager）" aria-label="音を検索"></div>
   <button class="btn" id="onlyDoneBtn" aria-pressed="false">録音済みだけ表示</button>
+  <button class="btn" id="majorOnlyBtn" aria-pressed="false" title="亜種やマイナーモブを隠して定番モブだけ表示（録音済みは常に出る）">メジャーなモブだけ</button>
 </div>
 <div class="chips" id="catChips" role="group" aria-label="カテゴリで絞り込み"></div>
 
@@ -219,6 +221,10 @@ footer{margin-top:36px;font-size:12px;color:var(--muted)}
 </script>
 <script>
 "use strict";
+/* バニラ26.4.1 sounds.jsonから生成（scripts/generate-vanilla-data.mjs）。
+   GENERATED_CATALOG: モブの声の追加候補 / VANILLA_SOUND_MAP: イベント->代表サウンド名 */
+const GENERATED_CATALOG = /*__GENERATED_CATALOG__*/null;
+const VANILLA_SOUND_MAP = /*__VANILLA_SOUND_MAP__*/null;
 /* ===== サウンド候補カタログ [イベントID, 表示名, おすすめの声] ===== */
 const CATALOG = [
  {cat:"プレイヤー", note:"一番聞く音。まずここから録るのがおすすめ。", items:[
@@ -456,12 +462,25 @@ const CATALOG = [
  ]},
 ];
 
+/* 生成カタログを既存カテゴリの後ろに合流（手書き候補が先） */
+if (GENERATED_CATALOG){
+  for (const c of CATALOG){
+    if (GENERATED_CATALOG[c.cat]) c.items.push(...GENERATED_CATALOG[c.cat]);
+  }
+}
+/* 「メジャーなモブだけ」判定（モブ単位）。亜種・マイナーモブはここに入れない */
+const MAJOR_MOBS = new Set(("player creeper zombie skeleton spider enderman blaze ghast slime " +
+  "magma_cube witch pillager ravager evoker vex guardian elder_guardian shulker phantom drowned " +
+  "husk stray piglin hoglin warden ender_dragon wither wither_skeleton villager wandering_trader " +
+  "pig cow sheep chicken cat wolf fox rabbit horse llama parrot goat frog bee allay axolotl " +
+  "dolphin squid bat iron_golem snow_golem strider camel").split(" "));
+
 /* ===== 状態 ===== */
 const $ = id => document.getElementById(id);
 const takes = new Map();          // event -> [{id, blob, dur, url}]
 let customItems = [];
 try { customItems = JSON.parse(localStorage.getItem("vpack-custom") || "[]"); } catch(e) {}
-let activeCat = "すべて", onlyDone = false, searchQ = "";
+let activeCat = "すべて", onlyDone = false, majorOnly = false, searchQ = "";
 let audioCtx = null, recording = null, uploadTarget = null;
 
 const settings = (() => { try { return JSON.parse(localStorage.getItem("vpack-settings") || "{}"); } catch(e){ return {}; } })();
@@ -567,6 +586,9 @@ function render(){
     if (activeCat !== "すべて" && c.cat !== activeCat) continue;
     const rows = c.items.filter(([ev,name,line]) => {
       if (onlyDone && !(takes.get(ev)||[]).length) return false;
+      // メジャー絞り込み: マイナーモブ/亜種を隠す。録音済みとカスタムとモブ以外は常に表示
+      if (majorOnly && c.cat !== "カスタム" && ev.startsWith("entity.") &&
+          !MAJOR_MOBS.has(ev.split(".")[1]) && !(takes.get(ev)||[]).length) return false;
       if (q && !(ev.toLowerCase().includes(q) || name.includes(q) || (line||"").includes(q))) return false;
       return true;
     });
@@ -589,6 +611,7 @@ function render(){
             <button class="del" data-act="del" data-ev="${esc(ev)}" data-i="${i}" aria-label="テイク${i+1}を削除">×</button>
           </span>`).join("")}
         </div>
+        ${VANILLA_SOUND_MAP && VANILLA_SOUND_MAP[ev] ? `<button class="iconbtn" data-act="orig" data-ev="${esc(ev)}" title="もともとの音を聞く（ネット接続が必要）">▶ 元の音</button>` : ""}
         <button class="recbtn${isRec?" recording":""}" data-act="rec" data-ev="${esc(ev)}">${isRec?"■ 停止":"● 録音"}</button>
         <button class="iconbtn" data-act="file" data-ev="${esc(ev)}" title="音声ファイルを取り込む">ファイル</button>
       </div>`;
@@ -617,6 +640,8 @@ function onRowAction(b){
     if (recording && recording.event === ev) stopRecording(true);
     else if (recording) toast("いま別の音を録音中だよ。先に止めてね。");
     else startRecording(ev);
+  } else if (act === "orig"){
+    playOriginal(ev, b);
   } else if (act === "file"){
     uploadTarget = ev; $("fileInput").click();
   } else if (act === "play"){
@@ -639,6 +664,59 @@ $("onlyDoneBtn").onclick = () => {
   $("onlyDoneBtn").setAttribute("aria-pressed", String(onlyDone));
   render();
 };
+$("majorOnlyBtn").onclick = () => {
+  majorOnly = !majorOnly;
+  $("majorOnlyBtn").setAttribute("aria-pressed", String(majorOnly));
+  render();
+};
+
+/* ===== 元の音の再生（Mojang公式CDNから実行時に取得。音源は同梱しない） =====
+   piston-meta は CORS 許可あり。resources.download は CORS ヘッダーが無いので
+   fetch ではなく <audio> の直接再生で鳴らす（単体HTML版でも動く）。 */
+let assetIndexPromise = null;
+const originalUrlCache = new Map();
+function fetchAssetIndex(){
+  if (!assetIndexPromise){
+    assetIndexPromise = (async () => {
+      const manifest = await (await fetch("https://piston-meta.mojang.com/mc/game/version_manifest_v2.json")).json();
+      const v = manifest.versions.find(x => x.id === "26.4.1") || manifest.versions[0];
+      const versionJson = await (await fetch(v.url)).json();
+      const index = await (await fetch(versionJson.assetIndex.url)).json();
+      return index.objects;
+    })();
+    assetIndexPromise.catch(() => { assetIndexPromise = null; });
+  }
+  return assetIndexPromise;
+}
+async function playOriginal(ev, btn){
+  const soundName = VANILLA_SOUND_MAP && VANILLA_SOUND_MAP[ev];
+  if (!soundName){ toast("この音の元データが見つからなかった。"); return; }
+  const label = btn.textContent;
+  btn.disabled = true; btn.textContent = "取得中…";
+  try {
+    let url = originalUrlCache.get(ev);
+    if (!url){
+      const objects = await fetchAssetIndex();
+      const obj = objects[`minecraft/sounds/${soundName}.ogg`];
+      if (!obj) throw new Error("アセット一覧に無い音だった");
+      url = `https://resources.download.minecraft.net/${obj.hash.slice(0,2)}/${obj.hash}`;
+      originalUrlCache.set(ev, url);
+    }
+    if (player) player.pause();
+    player = new Audio(url);
+    await new Promise((res, rej) => {
+      player.oncanplay = res;
+      player.onerror = () => rej(new Error("音声の取得に失敗した"));
+      player.play().catch(rej);
+    });
+    btn.textContent = "▶ 再生中";
+    player.onended = () => { btn.textContent = label; btn.disabled = false; };
+    setTimeout(() => { btn.textContent = label; btn.disabled = false; }, 15000);
+  } catch(e){
+    btn.textContent = label; btn.disabled = false;
+    toast("元の音を取得できなかった。ネット接続を確認してね。（" + (e.message || e) + "）", 6000);
+  }
+}
 
 /* ===== 録音 ===== */
 function ensureCtx(){

@@ -33,5 +33,5 @@
     "dist:win": "npm run build:html && electron-builder --win portable",
     "start": "npm run build:html && electron ."
   },
-  "version": "0.1.1"
+  "version": "0.2.0"
 }
